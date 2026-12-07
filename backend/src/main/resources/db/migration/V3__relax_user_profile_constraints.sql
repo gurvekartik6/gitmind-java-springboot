@@ -1,8 +1,0 @@
-ALTER TABLE users DROP CONSTRAINT IF EXISTS users_display_name_key;
-ALTER TABLE users DROP CONSTRAINT IF EXISTS users_avatar_url_key;
-ALTER TABLE users DROP CONSTRAINT IF EXISTS users_access_token_key;
-ALTER TABLE users DROP CONSTRAINT IF EXISTS users_token_spaces_key;
-
-ALTER TABLE users ALTER COLUMN avatar_url DROP NOT NULL;
-ALTER TABLE users ALTER COLUMN access_token DROP NOT NULL;
-ALTER TABLE users ALTER COLUMN token_spaces DROP NOT NULL;

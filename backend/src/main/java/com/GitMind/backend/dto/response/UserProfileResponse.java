@@ -1,4 +1,4 @@
-package com.GitMind.backend.dto;
+package com.GitMind.backend.dto.response;
 
 import com.GitMind.backend.entity.User;
 

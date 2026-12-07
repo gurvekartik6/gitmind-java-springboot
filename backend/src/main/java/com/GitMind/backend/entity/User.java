@@ -1,48 +1,52 @@
 package com.GitMind.backend.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 import java.util.UUID;
 
+@Entity
+@Table(name = "users")
 @Getter
 @Setter
-@AllArgsConstructor
 @NoArgsConstructor
-@Table(name="users")
-@Entity
-@Builder
 public class User {
 
     @Id
-    @GeneratedValue(strategy=GenerationType.UUID)
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Setter(AccessLevel.NONE)
     private UUID id;
 
-    @Column(nullable=false, unique=true, name="github_id")
+    @Column(name = "github_id", nullable = false, unique = true)
     private long githubId;
 
-    @Column(nullable=false, unique=true, name="github_username")
+    @Column(name = "github_username", nullable = false, length = 255)
     private String githubUsername;
 
-    @Column(nullable=false, name="display_name")
+    @Column(name = "display_name", nullable = false, length = 255)
     private String displayName;
 
-    @Column(name="avatar_url")
+    @Column(name = "avatar_url", length = 255)
     private String avatarUrl;
 
-    @Column(name="access_token", columnDefinition = "TEXT")
-    private String accessToken;
-
-    @Column(name="token_spaces", length=255)
-    private String tokenSpaces;
-
-    @Column(nullable=false, updatable = false, name="created_at")
+    @Column(name = "created_at", nullable = false, updatable = false)
+    @Setter(AccessLevel.NONE)
     private Instant createdAt;
 
     @PrePersist
-    void onCreate(){
-        if (createdAt == null){
+    private void onCreate() {
+        if (createdAt == null) {
             createdAt = Instant.now();
         }
     }

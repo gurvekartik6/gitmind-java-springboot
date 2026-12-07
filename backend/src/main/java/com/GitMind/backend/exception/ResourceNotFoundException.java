@@ -1,10 +1,12 @@
 package com.GitMind.backend.exception;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
-public class ResourceNotFoundException extends ApiException {
+@ResponseStatus(HttpStatus.NOT_FOUND)
+public class ResourceNotFoundException extends RuntimeException {
 
     public ResourceNotFoundException(String message) {
-        super(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", message);
+        super(message);
     }
 }
