@@ -1,0 +1,5 @@
+gitmind:
+  github:
+    app:
+      app-id: ${GITHUB_APP_ID:6113049}
+      private-key-path: ${GITHUB_APP_PRIVATE_KEY_PATH:Iv23li0jpOdVpgj39hkX}
