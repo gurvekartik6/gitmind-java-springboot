@@ -1,16 +1,9 @@
-# React + Vite
+# GitMind frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Run `npm ci` then `npm run dev`. Use Node compatible with the existing Vite 8 project. Set backend app.frontend-url=http://localhost:5173 and GitHub OAuth callback http://localhost:8080/login/oauth2/code/github. Optional frontend .env.local: VITE_API_URL=http://localhost:8080 (public URL only).
 
-Currently, two official plugins are available:
+Live contracts verified from current backend source: GET /api/auth/login, GET /api/auth/me, GET /api/auth/csrf, POST /api/auth/logout, GET /api/v1/health. Authentication uses HttpOnly session cookies; writes fetch CSRF first. Confirm CSRF response field names against the backend DTO.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+All contracts in src/api/contracts.js are proposed for later backend phases; screens surface missing endpoint errors and never fabricate repository or AI results. Expected collection responses are arrays; align DTOs with backend before enabling production use. Hash navigation avoids hosting rewrite requirements. Existing React/Vite dependencies retained; no new dependency or lockfile changes. Run npm run lint and npm run build locally.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Local application.properties is ignored by root .gitignore. If already tracked, git rm --cached backend/src/main/resources/application.properties (keeps local file). Rotate any previously exposed secret; ignoring does not erase history. Do not place backend secrets in VITE_ variables.

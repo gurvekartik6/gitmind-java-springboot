@@ -1,0 +1,3 @@
+import Brand from './Brand';
+export const links=[['dashboard','Overview','◫'],['repositories','Repositories','▤'],['explorer','Code explorer','⌘'],['search','Semantic search','⌕'],['chat','AI assistant','✦'],['approvals','Approvals','✓'],['audit','Activity log','◷'],['settings','Settings','⚙']];
+export default function Sidebar({page,onNavigate,open}){return <aside className={'sidebar '+(open?'open':'')}><Brand/><div className="navlabel">WORKSPACE</div><nav>{links.map(([id,label,icon])=><button key={id} aria-current={page===id?'page':undefined} className={page===id?'nav active':'nav'} onClick={()=>onNavigate(id)}><span>{icon}</span>{label}</button>)}</nav><div className="sidefoot"><span className="dot"/> GitHub workspace</div></aside>}

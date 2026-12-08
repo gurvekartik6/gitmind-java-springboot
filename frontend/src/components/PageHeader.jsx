@@ -1,0 +1,1 @@
+export default function PageHeader({title,description,children}){return <header className="pagehead"><div><span className="eyebrow">WORKSPACE</span><h1>{title}</h1><p>{description}</p></div>{children}</header>}

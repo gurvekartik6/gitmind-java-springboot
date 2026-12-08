@@ -1,0 +1,2 @@
+import {useResource} from '../hooks/useResource';import {api} from '../api/contracts';import Status from './Status';
+export default function RepoPicker({value,onChange}){const state=useResource(api.repositories);return <Status {...state} retry={state.refresh} empty={!state.data?.length}><label className="field">Repository<select value={value} onChange={e=>onChange(e.target.value)}><option value="">Select repository</option>{Array.isArray(state.data)&&state.data.map(r=><option value={r.id} key={r.id}>{r.fullName||r.name}</option>)}</select></label></Status>}
