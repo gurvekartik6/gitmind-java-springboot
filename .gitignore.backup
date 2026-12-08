@@ -1,0 +1,21 @@
+# Local Spring configuration
+**/application.properties
+**/application-local.properties
+**/application-local.yml
+**/application-local.yaml
+
+# Credentials
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+
+# Build directories
+**/node_modules/
+**/dist/
+**/target/
+
+# IDE files
+.idea/
+.vscode/

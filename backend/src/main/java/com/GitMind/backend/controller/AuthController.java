@@ -1,5 +1,6 @@
 package com.GitMind.backend.controller;
 
+import com.GitMind.backend.dto.response.CsrfTokenResponse;
 import com.GitMind.backend.dto.response.UserProfileResponse;
 import com.GitMind.backend.exception.UnauthorizedException;
 import com.GitMind.backend.service.UserService;

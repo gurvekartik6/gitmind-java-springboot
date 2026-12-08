@@ -16,5 +16,7 @@ export const api = {
  search: (id,query) => request(repo(id) + '/search?q=' + encodeURIComponent(query)),
  approvals: () => request(root + '/approvals'),
  decide: (id,decision) => request(root + '/approvals/' + encodeURIComponent(id),{method:'POST',body:JSON.stringify({decision})}),
- audit: () => request(root + '/audit')
+ audit: () => request(root + '/audit'),
+ githubProfile: () =>
+     request(root + '/github/profile'),
 };
