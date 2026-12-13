@@ -19,10 +19,10 @@ public class IdentityService {
     public Identity current(OAuth2AuthenticationToken auth,HttpServletRequest request){
         if(auth==null||!auth.isAuthenticated()||!"github".equals(auth.getAuthorizedClientRegistrationId()))throw unauthorized("Missing or invalid GitHub session.");
         OAuth2AuthorizedClient client=clients.loadAuthorizedClient("github",auth,request);
-        if(client==null||!auth.getName().equals(client.getPrincipalName()))throw unauthorized();
-        var token=client.getAccessToken();if(token==null||token.getTokenValue().isBlank()||(token.getExpiresAt()!=null&&!token.getExpiresAt().isAfter(Instant.now())))throw unauthorized();
+        if(client==null||!auth.getName().equals(client.getPrincipalName()))throw unauthorized("GitHub authorization is no longer associated with this session.");
+        var token=client.getAccessToken();if(token==null||token.getTokenValue().isBlank()||(token.getExpiresAt()!=null&&!token.getExpiresAt().isAfter(Instant.now())))throw unauthorized("GitHub authorization expired or is invalid. Sign in again.");
         Object raw=auth.getPrincipal().getAttribute("id");String login=auth.getPrincipal().getAttribute("login");
-        if(!(raw instanceof Number number)||number.longValue()<=0||login==null||login.isBlank())throw unauthorized();
+        if(!(raw instanceof Number number)||number.longValue()<=0||login==null||login.isBlank())throw unauthorized("GitHub account profile is incomplete. Sign in again.");
         String name=auth.getPrincipal().getAttribute("name");String avatar=auth.getPrincipal().getAttribute("avatar_url");
         // Upsert by immutable provider ID, not a mutable GitHub username.
         UUID id=db.queryForObject("""
