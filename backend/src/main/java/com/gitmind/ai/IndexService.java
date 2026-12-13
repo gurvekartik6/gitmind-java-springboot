@@ -6,6 +6,10 @@ import com.gitmind.repository.*;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.DependsOn;
+import org.springframework.dao.DataAccessException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -13,14 +17,25 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.*;
 import java.util.concurrent.*;
 @Service
+@DependsOn("flywayInitializer")
 public class IndexService {
+    private static final Logger log = LoggerFactory.getLogger(IndexService.class);
     private record Chunk(String path,int start,int end,String content){}
     private final JdbcTemplate db;private final RepositoryStore store;private final RepositoryService repositories;private final GitHubClient github;private final GeminiClient gemini;private final TransactionTemplate tx;
     private final int maxFiles,maxBytes,maxChunks;
     // Bounded queue for a single-node deployment. OAuth credentials stay in memory, never in the job table.
     private final ThreadPoolExecutor worker=new ThreadPoolExecutor(1,1,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(4),new ThreadPoolExecutor.AbortPolicy());
     public IndexService(JdbcTemplate db,RepositoryStore store,RepositoryService repositories,GitHubClient github,GeminiClient gemini,TransactionTemplate tx,@Value("${app.index.max-files:40}") int maxFiles,@Value("${app.index.max-file-bytes:64000}") int maxBytes,@Value("${app.index.max-chunks:160}") int maxChunks){this.db=db;this.store=store;this.repositories=repositories;this.github=github;this.gemini=gemini;this.tx=tx;this.maxFiles=Math.max(1,Math.min(100,maxFiles));this.maxBytes=Math.max(1024,Math.min(128000,maxBytes));this.maxChunks=Math.max(1,Math.min(500,maxChunks));}
-    @PostConstruct void recover(){db.update("UPDATE index_jobs SET status='FAILED',message='Interrupted by backend restart',finished_at=now() WHERE status IN ('QUEUED','RUNNING')");}
+    /** Recover jobs only after Flyway has completed the required schema migrations. */
+    @PostConstruct
+    void recover() {
+        try {
+            int recovered = db.update("UPDATE index_jobs SET status='FAILED',message='Interrupted by backend restart',finished_at=now() WHERE status IN ('QUEUED','RUNNING')");
+            log.info("GitMind index storage ready; recovered {} interrupted jobs", recovered);
+        } catch (DataAccessException e) {
+            throw new IllegalStateException("GitMind index schema is unavailable. Check the configured PostgreSQL database, schema and Flyway migration V2 before restarting.", e);
+        }
+    }
     @PreDestroy void shutdown(){worker.shutdownNow();}
     public Map<String,Object> start(Identity user,UUID id,boolean consent){
         if(!consent)throw ApiException.bad("Confirm external AI processing before indexing.");gemini.requireEnabled();repositories.access(user,id);

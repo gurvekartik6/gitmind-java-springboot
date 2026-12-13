@@ -1,0 +1,8 @@
+# Safe shared defaults. Local application.properties or environment overrides supply credentials.
+spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    baseline-on-migrate: false
+    clean-disabled: true

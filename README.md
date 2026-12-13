@@ -88,6 +88,12 @@ npm run dev
 
 Open http://localhost:5173. The default API URL is `http://localhost:8080`; to change it, copy `.env.example` to `.env.local` and edit `VITE_API_URL`. Frontend environment values are public, so never put credentials there. `npm install` generates the lockfile; review and commit it for reproducible builds. No lockfile is included because dependency downloads were unavailable during archive creation.
 
+## Database startup troubleshooting
+
+If startup fails with PostgreSQL `relation "index_jobs" does not exist`, the connection may be healthy but the schema is not ready. `IndexService` explicitly depends on the Spring Boot Flyway initializer so recovery runs after migrations. Flyway must remain enabled; configure `spring.flyway.locations=classpath:db/migration`. A local application.properties overrides shared YAML defaults.
+
+The original V1/V2 migrations are preserved without checksum changes. Check that they are present in `backend/target/classes/db/migration` after a clean compile. In the configured PostgreSQL database, run `SELECT current_database(), current_schema();` and `SELECT to_regclass('index_jobs');`. A null table result means the table is not visible in the current search path. If Flyway history exists, inspect it for successful V1 and V2 migrations. For a legacy GitMind database with incompatible migration history, use a new empty database (for example gitmind_v2) with pgvector available and update only the database name in local configuration. Keep the old database intact. Do not disable validation, baseline an unknown schema, edit migration checksums, or run Flyway clean to bypass an error.
+
 ## Diagnose a local login 404
 
 Start Maven from the checkout root: `mvn -f backend/pom.xml clean spring-boot:run`. The startup log must report `GitMind API routes verified: 26 required mappings registered`. Check `curl -i http://localhost:8080/api/v1/health`; the JSON must include `"service":"GitMind"` and `"apiVersion":"v1"`. Then check `curl -i http://localhost:8080/api/auth/login` (302 to the OAuth route) and `curl -i http://localhost:8080/oauth2/authorization/github` (302 to GitHub). Do not follow redirects during these probes. A 404 from the health probe indicates the wrong application, URL, context path or stale build. Stop the old IntelliJ process and check port 8080 before restarting. The frontend now starts OAuth directly; the legacy login endpoint remains supported. Configure `VITE_API_URL` if the backend is mounted at a nondefault context path.
