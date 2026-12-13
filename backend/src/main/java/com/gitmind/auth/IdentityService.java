@@ -17,7 +17,7 @@ public class IdentityService {
     private final JdbcTemplate db;private final OAuth2AuthorizedClientRepository clients;
     public IdentityService(JdbcTemplate db,OAuth2AuthorizedClientRepository clients){this.db=db;this.clients=clients;}
     public Identity current(OAuth2AuthenticationToken auth,HttpServletRequest request){
-        if(auth==null||!auth.isAuthenticated()||!"github".equals(auth.getAuthorizedClientRegistrationId()))throw unauthorized();
+        if(auth==null||!auth.isAuthenticated()||!"github".equals(auth.getAuthorizedClientRegistrationId()))throw unauthorized("Missing or invalid GitHub session.");
         OAuth2AuthorizedClient client=clients.loadAuthorizedClient("github",auth,request);
         if(client==null||!auth.getName().equals(client.getPrincipalName()))throw unauthorized();
         var token=client.getAccessToken();if(token==null||token.getTokenValue().isBlank()||(token.getExpiresAt()!=null&&!token.getExpiresAt().isAfter(Instant.now())))throw unauthorized();
@@ -33,5 +33,5 @@ public class IdentityService {
         return new Identity(id,number.longValue(),token.getTokenValue(),Set.copyOf(token.getScopes()));
     }
     public Map<String,Object> profile(Identity id){return db.queryForMap("SELECT id,github_id AS \"githubId\",github_username AS \"githubUsername\",display_name AS \"displayName\",avatar_url AS \"avatarUrl\",created_at AS \"createdAt\" FROM users WHERE id=?",id.id());}
-    private ApiException unauthorized(){return new ApiException(HttpStatus.UNAUTHORIZED,"Please reconnect GitHub.");}
+    private ApiException unauthorized(String message){return new ApiException(HttpStatus.UNAUTHORIZED,message);}
 }

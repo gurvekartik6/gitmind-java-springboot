@@ -88,6 +88,10 @@ npm run dev
 
 Open http://localhost:5173. The default API URL is `http://localhost:8080`; to change it, copy `.env.example` to `.env.local` and edit `VITE_API_URL`. Frontend environment values are public, so never put credentials there. `npm install` generates the lockfile; review and commit it for reproducible builds. No lockfile is included because dependency downloads were unavailable during archive creation.
 
+## Local session and reload verification
+
+Use `http://localhost:5173` consistently (do not mix localhost and 127.0.0.1). Leave `VITE_API_URL` empty locally so Vite proxies API and OAuth initiation requests to port 8080. The registered GitHub callback stays `http://localhost:8080/login/oauth2/code/github`. Use HTTP-only cookies, SameSite=Lax and Secure=false only for local HTTP. After changing Vite config or environment, restart Vite. Clear old localhost site cookies once, then sign in. The backend logs "GitHub OAuth session established" on a successful callback; the Network panel should show 200 for /api/auth/me after login and refresh. A 401 before sign-in or after logout is expected; after login inspect whether the browser sends GITMIND_SESSION (never share its value). The backend stores sessions in memory: restarting the backend or reaching the session timeout requires login again. The frontend does not store OAuth tokens and does not treat network or server failures as sign-out.
+
 ## Database startup troubleshooting
 
 If startup fails with PostgreSQL `relation "index_jobs" does not exist`, the connection may be healthy but the schema is not ready. `IndexService` explicitly depends on the Spring Boot Flyway initializer so recovery runs after migrations. Flyway must remain enabled; configure `spring.flyway.locations=classpath:db/migration`. A local application.properties overrides shared YAML defaults.
