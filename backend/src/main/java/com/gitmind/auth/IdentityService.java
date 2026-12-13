@@ -30,7 +30,18 @@ public class IdentityService {
             ON CONFLICT(github_id) DO UPDATE SET github_username=excluded.github_username,display_name=excluded.display_name,avatar_url=excluded.avatar_url
             RETURNING id
             """,UUID.class,UUID.randomUUID(),number.longValue(),login,name==null||name.isBlank()?login:name,avatar);
-        return new Identity(id,number.longValue(),token.getTokenValue(),Set.copyOf(token.getScopes()));
+        return new Identity(id,number.longValue(),token.getTokenValue(),normalizeScopes(token.getScopes()));
+    }
+    // GitHub may serialize granted scopes with commas; Spring's converter splits spaces.
+    // Normalize only scopes present on the token. Never add configured/requested scopes.
+    static Set<String> normalizeScopes(Set<String> scopes){
+        Set<String> normalized=new HashSet<>();
+        for(String scope:scopes){
+            for(String value:scope.split("[,\\s]+")){
+                if(!value.isBlank())normalized.add(value);
+            }
+        }
+        return Set.copyOf(normalized);
     }
     public Map<String,Object> profile(Identity id){return db.queryForMap("SELECT id,github_id AS \"githubId\",github_username AS \"githubUsername\",display_name AS \"displayName\",avatar_url AS \"avatarUrl\",created_at AS \"createdAt\" FROM users WHERE id=?",id.id());}
     private ApiException unauthorized(String message){return new ApiException(HttpStatus.UNAUTHORIZED,message);}

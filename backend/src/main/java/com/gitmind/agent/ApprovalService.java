@@ -33,7 +33,7 @@ public class ApprovalService {
         if(!"PENDING".equals(row.get("status")))throw new ApiException(HttpStatus.CONFLICT,"Proposal is no longer pending.");
         if("REJECT".equals(decision)){tx.executeWithoutResult(s->{if(db.update("UPDATE approvals SET status='REJECTED',resolved_at=now() WHERE id=? AND user_id=? AND status='PENDING'",id,user.id())!=1)throw new ApiException(HttpStatus.CONFLICT,"Proposal already processed.");store.audit(user,"REJECT",id.toString());});return Map.of("status","REJECTED");}
         if(!writesEnabled)throw new ApiException(HttpStatus.FORBIDDEN,"GitHub writes are disabled in configuration.");
-        if(user.scopes().stream().noneMatch(s->s.equals("repo")||s.equals("public_repo")))throw new ApiException(HttpStatus.FORBIDDEN,"Reconnect with an explicitly configured GitHub write scope.");
+        if(user.scopes().stream().noneMatch(s->s.equals("repo")||s.equals("public_repo")))throw new ApiException(HttpStatus.FORBIDDEN,"GitHub write permission is missing. Configure public_repo for public repositories or repo for private repositories, then sign out and authorize GitHub again. Check granted scopes in Settings.");
         var access=repositories.access(user,(UUID)row.get("repository_id"));if(access.remote().privateRepository()&&!user.scopes().contains("repo"))throw new ApiException(HttpStatus.FORBIDDEN,"Private repository write scope required.");
         Map<String,Object> payload=decode((String)row.get("payload"));String operation=(String)row.get("operation");
         if(db.update("UPDATE approvals SET status='EXECUTING' WHERE id=? AND user_id=? AND status='PENDING'",id,user.id())!=1)throw new ApiException(HttpStatus.CONFLICT,"Proposal already processed.");
