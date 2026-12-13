@@ -10,7 +10,7 @@ GitMind/
 │   ├── pom.xml
 │   └── src/
 │       └── main/
-│           ├── java/com/GitMind/backend/
+│           ├── java/com/gitmind/
 │           └── resources/
 ├── frontend/
 ├── .gitignore
@@ -18,7 +18,7 @@ GitMind/
 └── README.md
 ```
 
-The checkout directory is the project root. There is only one Maven module, at `backend/pom.xml`. The directory `backend/src/main/java/com/GitMind/backend/` is the Java package path, not a nested Maven project. The frontend is independently built from `frontend/package.json`. Docker build files and safe environment examples are retained beside their corresponding modules.
+The checkout directory is the project root. There is only one Maven module, at `backend/pom.xml`. The directory `backend/src/main/java/com/gitmind/` is the Java package path, not a nested Maven project. The frontend is independently built from `frontend/package.json`. Docker build files and safe environment examples are retained beside their corresponding modules.
 
 In IntelliJ IDEA, open the checkout root and import only `backend/pom.xml` as a Maven project. Remove stale module registrations from Project Structure if upgrading an older local checkout. Do not generate a new Maven project under `backend/` or move Java files out of their package hierarchy.
 
