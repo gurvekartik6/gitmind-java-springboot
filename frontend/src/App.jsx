@@ -26,10 +26,21 @@ export default function App(){
 
   useEffect(()=>{
     const change=()=>setPage(route());
-    const unauthorized=()=>refreshRef.current();
+    // A provider API can return 401 even when our local session still exists.
+    // Check once without unmounting the workspace; only refresh the auth gate if it has expired.
+    let checking=false;
+    let active=true;
+    const unauthorized=async()=>{
+      if(checking)return;
+      checking=true;
+      try{await auth.me();}
+      catch(error){if(active&&error.status===401)refreshRef.current();}
+      finally{checking=false;}
+    };
     window.addEventListener('hashchange',change);
     window.addEventListener('gitmind:unauthorized',unauthorized);
     return ()=>{
+      active=false;
       window.removeEventListener('hashchange',change);
       window.removeEventListener('gitmind:unauthorized',unauthorized);
     };
