@@ -1,5 +1,7 @@
 package com.GitMind.backend.config;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -15,14 +17,14 @@ import java.util.List;
 public class SecurityConfig {
     @Bean OAuth2AuthorizedClientRepository authorizedClients(){return new HttpSessionOAuth2AuthorizedClientRepository();}
     @Bean SecurityFilterChain security(HttpSecurity http,OAuth2AuthorizedClientRepository clients,ClientRegistrationRepository registrations,
-            CorsConfigurationSource cors,@Value("${app.frontend-url}") String frontend) throws Exception {
+            @Qualifier("cors") CorsConfigurationSource cors,@Value("${app.frontend-url}") String frontend) throws Exception {
         var resolver=new DefaultOAuth2AuthorizationRequestResolver(registrations,"/oauth2/authorization");
         resolver.setAuthorizationRequestCustomizer(OAuth2AuthorizationRequestCustomizers.withPkce());
         return http.cors(c->c.configurationSource(cors))
             .csrf(c->c.csrfTokenRepository(new HttpSessionCsrfTokenRepository()))
             .sessionManagement(s->s.sessionFixation(f->f.changeSessionId()))
             .requestCache(c->c.requestCache(new NullRequestCache()))
-            .authorizeHttpRequests(a->a.requestMatchers("/api/auth/login","/oauth2/authorization/github","/login/oauth2/code/github","/api/v1/health","/actuator/health").permitAll().anyRequest().authenticated())
+            .authorizeHttpRequests(a->a.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll().requestMatchers("/api/auth/login","/oauth2/authorization/github","/login/oauth2/code/github","/api/v1/health","/actuator/health").permitAll().anyRequest().authenticated())
             .exceptionHandling(e->e.authenticationEntryPoint((q,r,x)->problem(r,401,"Authentication required.")).accessDeniedHandler((q,r,x)->problem(r,403,"Access denied or CSRF validation failed.")))
             .oauth2Login(o->o.authorizedClientRepository(clients).authorizationEndpoint(a->a.authorizationRequestResolver(resolver))
                 .successHandler((q,r,a)->r.sendRedirect(frontend)).failureHandler((q,r,e)->r.sendRedirect(frontend+"/#/login-error")))

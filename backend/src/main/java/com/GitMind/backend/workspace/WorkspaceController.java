@@ -12,7 +12,7 @@ import java.util.Map;
 public class WorkspaceController {
     private final IdentityService identities;private final RepositoryStore store;private final GeminiClient ai;private final ApprovalService approvals;
     public WorkspaceController(IdentityService identities,RepositoryStore store,GeminiClient ai,ApprovalService approvals){this.identities=identities;this.store=store;this.ai=ai;this.approvals=approvals;}
-    @GetMapping("/health") Map<String,String> health(){return Map.of("status","UP");}
+    @GetMapping("/health") Map<String,String> health(){return Map.of("status","UP","service","GitMind","apiVersion","v1");}
     @GetMapping("/audit") Object audit(OAuth2AuthenticationToken a,HttpServletRequest r){return store.audit(identities.current(a,r));}
     @GetMapping("/settings") Object settings(OAuth2AuthenticationToken a,HttpServletRequest r){var u=identities.current(a,r);return Map.of("aiEnabled",ai.available(),"writesEnabled",approvals.enabled(),"scopes",u.scopes(),"embeddingModel",ai.embeddingModel());}
 }

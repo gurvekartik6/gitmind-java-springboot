@@ -88,6 +88,10 @@ npm run dev
 
 Open http://localhost:5173. The default API URL is `http://localhost:8080`; to change it, copy `.env.example` to `.env.local` and edit `VITE_API_URL`. Frontend environment values are public, so never put credentials there. `npm install` generates the lockfile; review and commit it for reproducible builds. No lockfile is included because dependency downloads were unavailable during archive creation.
 
+## Diagnose a local login 404
+
+Start Maven from the checkout root: `mvn -f backend/pom.xml clean spring-boot:run`. The startup log must report `GitMind API routes verified: 26 required mappings registered`. Check `curl -i http://localhost:8080/api/v1/health`; the JSON must include `"service":"GitMind"` and `"apiVersion":"v1"`. Then check `curl -i http://localhost:8080/api/auth/login` (302 to the OAuth route) and `curl -i http://localhost:8080/oauth2/authorization/github` (302 to GitHub). Do not follow redirects during these probes. A 404 from the health probe indicates the wrong application, URL, context path or stale build. Stop the old IntelliJ process and check port 8080 before restarting. The frontend now starts OAuth directly; the legacy login endpoint remains supported. Configure `VITE_API_URL` if the backend is mounted at a nondefault context path.
+
 ## User workflow
 
 1. Sign in with GitHub. Open Settings and verify the live GitHub connection.

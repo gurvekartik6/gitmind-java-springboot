@@ -1,5 +1,6 @@
 const base = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/$/, '');
-export const loginUrl = base + '/api/auth/login';
+// Start directly at Spring Security's OAuth authorization endpoint.
+export const loginUrl = base + '/oauth2/authorization/github';
 // Authentication is an HttpOnly session cookie; never store OAuth tokens in browser storage.
 export async function request(path, {method='GET',body,signal}={}) {
   const headers = {Accept:'application/json'};
@@ -10,8 +11,10 @@ export async function request(path, {method='GET',body,signal}={}) {
   if(body!==undefined) headers['Content-Type']='application/json';
   const timeout=AbortSignal.timeout(120000);
   const response=await fetch(base+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),credentials:'include',cache:'no-store',signal:signal?AbortSignal.any([signal,timeout]):timeout});
-  const data=(response.headers.get('content-type')||'').includes('json')?await response.json():null;
-  if(!response.ok){const error=new Error(data?.detail||`Request failed (${response.status})`);error.status=response.status;throw error;}
+  const type=response.headers.get('content-type')||'';
+  const data=type.includes('json')?await response.json():null;
+  if(response.ok && response.status!==204 && !type.includes('json')) throw new Error('Expected GitMind API JSON. Check the backend URL and running application.');
+  if(!response.ok){const error=new Error(data?.detail||(response.status===404?`GitMind endpoint not found: ${path}. Check the running backend and API URL.`:`Request failed (${response.status})`));error.status=response.status;throw error;}
   return data;
 }
 export const auth={me:()=>request('/api/auth/me'),logout:()=>request('/api/auth/logout',{method:'POST'})};

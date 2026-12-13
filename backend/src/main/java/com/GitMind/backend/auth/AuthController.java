@@ -11,7 +11,13 @@ import java.util.Map;
 public class AuthController {
     private final IdentityService identities;
     public AuthController(IdentityService identities){this.identities=identities;}
-    @GetMapping("/login") ResponseEntity<Void> login(){return ResponseEntity.status(302).location(URI.create("/oauth2/authorization/github")).build();}
+    /** Keep the legacy login URL while respecting the deployed servlet context. */
+    @GetMapping("/login") public ResponseEntity<Void> login(HttpServletRequest request){
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .cacheControl(CacheControl.noStore())
+                .location(URI.create(request.getContextPath()+"/oauth2/authorization/github"))
+                .build();
+    }
     @GetMapping("/me") Map<String,Object> me(OAuth2AuthenticationToken a,HttpServletRequest r){return identities.profile(identities.current(a,r));}
     @GetMapping("/csrf") ResponseEntity<Map<String,String>> csrf(CsrfToken token){return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("headerName",token.getHeaderName(),"token",token.getToken()));}
 }
