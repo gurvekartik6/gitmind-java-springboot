@@ -1,175 +1,470 @@
-# GitMind — repository intelligence workspace
+# GitMind
 
-GitMind connects a GitHub OAuth account to a React workspace backed by Java 21, Spring Boot, PostgreSQL and pgvector. It reads repository metadata and source, builds a bounded semantic index with Gemini, answers repository questions with source references, and supports a constrained GitHub operation planning and approval workflow.
+**AI-powered GitHub repository intelligence and human-approved developer automation.**
 
-## Repository layout
+Developed by **[Kartik Yadav Gurve](https://github.com/gurvekartik6)**
+
+![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.8-6DB33F?logo=springboot&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-4169E1?logo=postgresql&logoColor=white)
+![LangGraph4j](https://img.shields.io/badge/LangGraph4j-1.8.20-334155)
+![Gemini](https://img.shields.io/badge/Google-Gemini-4285F4?logo=google&logoColor=white)
+
+[Overview](#overview) · [Features](#features) · [Architecture](#architecture) · [Getting started](#getting-started) · [API reference](#api-reference) · [Verification](#end-to-end-verification)
+
+## Overview
+
+Understanding an unfamiliar codebase often requires navigating multiple files, reading documentation, tracing dependencies and inspecting commit history. GitMind brings these activities into a single repository-aware workspace.
+
+The application connects to GitHub using OAuth, retrieves authorized repository content, creates a semantic index using Gemini embeddings and PostgreSQL with pgvector, and answers questions with source references. A LangGraph4j planning workflow also helps developers prepare GitHub issues, branches and pull requests. External changes require explicit human approval.
+
+GitMind is designed around three principles: evidence-based assistance, controlled automation and secure repository access.
+
+## Features
+
+| Module | Capabilities |
+| --- | --- |
+| Authentication | GitHub OAuth 2.0, session-based login, user profile and logout |
+| Repository management | Discover, paginate, filter, connect and disconnect GitHub repositories |
+| Code explorer | Browse source files, branches and commit history |
+| Repository indexing | Asynchronous, bounded indexing with job progress and commit-pinned source retrieval |
+| Semantic search | Retrieve relevant source chunks using cosine similarity and 768-dimensional embeddings |
+| AI assistant | Repository summaries, source-grounded questions and answers, citations and saved history |
+| Agent workspace | Gemini-assisted planning through LangGraph4j, editable operation drafts and allowlisted validation |
+| Approval center | Explicit approval or rejection of issue, branch and pull request proposals |
+| Activity log | Database-backed records of repository and automation activity |
+| Settings | Inspect GitHub identity, granted OAuth scopes, AI configuration and write availability |
+
+GitMind does not execute repository code or perform arbitrary shell commands. Its agent can propose only the supported GitHub operations.
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19.1.1, Vite 6.4.1, JavaScript, CSS |
+| Backend | Java 21, Spring Boot 3.5.8, Spring MVC, Spring JDBC |
+| Authentication | Spring Security, GitHub OAuth 2.0, PKCE, HTTP sessions |
+| AI integration | Google Gemini REST API; configurable generation and embedding models |
+| Agent orchestration | LangGraph4j Core 1.8.20 |
+| Database | PostgreSQL, pgvector, Flyway, HikariCP |
+| External integration | GitHub REST API |
+| Build and runtime | Maven, npm, optional Docker Compose |
+
+## Architecture
+
+The backend is a modular Spring Boot monolith. The React frontend communicates with authenticated REST endpoints; credentials and provider tokens remain on the server.
+
+```mermaid
+flowchart TD
+    U[Developer] --> UI[React workspace]
+    UI --> API[Spring Boot REST API]
+    API --> AUTH[Spring Security and identity]
+    AUTH --> GH[GitHub OAuth and REST API]
+    API --> REPO[Repository service]
+    API --> IDX[Indexing service]
+    API --> RAG[Search and AI assistant]
+    API --> AG[LangGraph4j agent]
+    REPO --> GH
+    IDX --> GH
+    IDX --> AI[Gemini API]
+    RAG --> AI
+    AG --> AI
+    REPO --> DB[(PostgreSQL and pgvector)]
+    IDX --> DB
+    RAG --> DB
+    AG --> REVIEW[Human approval service]
+    REVIEW --> DB
+    REVIEW --> GH
+```
+
+### Repository intelligence
+
+```mermaid
+flowchart LR
+    A[Connected repository] --> B[Read commit-pinned source]
+    B --> C[Filter and chunk files]
+    C --> D[Gemini embeddings]
+    D --> E[(pgvector index)]
+    Q[Developer question] --> F[Query embedding]
+    F --> E
+    E --> G[Relevant source excerpts]
+    G --> H[Gemini generation]
+    H --> I[Answer and source citations]
+```
+
+Indexing is bounded by configurable file, byte and chunk limits. The service records job progress and replaces an existing index transactionally after successful processing. Searches are limited to the indexed source, rather than the entire repository.
+
+### Agent and approval workflow
+
+```mermaid
+flowchart TD
+    A[Developer goal] --> B[Gemini draft planning]
+    B --> C[Validate allowlisted operation]
+    C -->|Unsupported| D[No external action]
+    C -->|Supported| E[Review editable draft]
+    E --> F[Persist pending proposal]
+    F --> G{Human decision}
+    G -->|Reject| H[Rejected]
+    G -->|Approve| I[Check ownership, scope and permissions]
+    I --> J[Execute GitHub REST operation]
+    J --> K[Record result and audit event]
+```
+
+LangGraph4j handles planning, validation and routing to the review boundary. The separate approval service persists proposals, claims execution atomically and records outcomes. It does not automatically retry external writes.
+
+Supported operations:
+
+- `CREATE_ISSUE` — create a GitHub issue with a title and description.
+- `CREATE_BRANCH` — create a branch from an existing base branch.
+- `CREATE_PULL_REQUEST` — open a pull request between existing branches.
+
+## Project structure
 
 ```text
 GitMind/
 ├── backend/
 │   ├── pom.xml
-│   └── src/
-│       └── main/
-│           ├── java/com/gitmind/
-│           └── resources/
+│   ├── Dockerfile
+│   └── src/main/
+│       ├── java/com/gitmind/
+│       │   ├── BackendApplication.java
+│       │   ├── auth/
+│       │   ├── config/
+│       │   ├── github/
+│       │   ├── repository/
+│       │   ├── ai/
+│       │   ├── agent/
+│       │   ├── workspace/
+│       │   └── common/
+│       └── resources/
+│           ├── application.example.properties
+│           ├── application.yml
+│           └── db/migration/
 ├── frontend/
-├── .gitignore
+│   ├── src/
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   ├── pages/
+│   │   └── App.jsx
+│   ├── package.json
+│   ├── vite.config.js
+│   └── .env.example
 ├── compose.yaml
+├── .gitignore
 └── README.md
 ```
 
-The checkout directory is the project root. There is only one Maven module, at `backend/pom.xml`. The directory `backend/src/main/java/com/gitmind/` is the Java package path, not a nested Maven project. The frontend is independently built from `frontend/package.json`. Docker build files and safe environment examples are retained beside their corresponding modules.
+There is one Maven module at `backend/pom.xml`. The frontend is an independent npm project.
 
-In IntelliJ IDEA, open the checkout root and import only `backend/pom.xml` as a Maven project. Remove stale module registrations from Project Structure if upgrading an older local checkout. Do not generate a new Maven project under `backend/` or move Java files out of their package hierarchy.
+## Getting started
 
-## What is included
+### Prerequisites
 
-- GitHub OAuth login with PKCE, session fixation protection, HttpOnly cookies, CSRF, CORS and sanitized problem responses.
-- Repository discovery with GitHub Link-header pagination; persistent per-user connections, disconnection, repository metadata, branches, commit history, file tree and UTF-8 source viewer.
-- PostgreSQL migrations for users, repositories, vector chunks, index jobs, conversations, approvals and audit events.
-- Bounded asynchronous indexing with progress, commit-pinned source collection, basic secret screening, batch Gemini embeddings, transactional index replacement and restart recovery.
-- Semantic search with cosine similarity, repository summaries, source-grounded answers and persisted question/answer history.
-- AI planning and manual proposals for issues, branches and pull requests; validated payloads, explicit approval, atomic execution claim and recorded outcomes. GitHub writes are disabled by default.
-- Responsive React pages and components, loading and error states, retry controls, local API configuration and reduced-motion styling.
+- JDK 21 and Maven 3.9+
+- Node.js 22 and npm
+- PostgreSQL with pgvector (Neon, a local installation or Docker)
+- A GitHub OAuth application
+- A Gemini API key for AI features
 
-## Prerequisites
+### 1. Clone the repository
 
-- JDK 21, Maven 3.9+, Node.js 22 (or a supported Vite Node release), npm.
-- PostgreSQL 16 with the `vector` extension installed, or Docker Compose.
-- A GitHub OAuth application. A Gemini API key is optional for repository-only use.
+```bash
+git clone https://github.com/gurvekartik6/gitmind-java-springboot.git
+cd gitmind-java-springboot
+```
 
-This archive uses Maven rather than bundling a wrapper binary. It deliberately contains no test source files, build outputs, dependencies, private keys, or populated application.properties.
+### 2. Configure PostgreSQL
 
-## Local setup (Windows CMD)
+**Option A — Neon (no Docker required)**
 
-Extract the archive to a new directory. Do not overwrite the only copy of an existing project or database. The archive is a clean source replacement, not a Git history export.
+Create a database using [Neon](https://console.neon.tech/) and select its direct, non-pooled connection string. Run the following in the SQL editor for the chosen database:
 
-### 1. Database
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+```
 
-For Docker, from the GitMind directory:
+Use a JDBC URL of the following form, with credentials configured separately:
 
-```cmd
-copy .env.example .env
-notepad .env
+```properties
+spring.datasource.url=jdbc:postgresql://YOUR_NEON_HOST/gitmind_db?sslmode=require
+spring.datasource.username=YOUR_DATABASE_USER
+spring.datasource.password=YOUR_DATABASE_PASSWORD
+```
+
+**Option B — Local PostgreSQL or Docker**
+
+A local PostgreSQL server must have pgvector installed before the extension can be enabled. Alternatively, copy the root `.env.example` to `.env`, set a strong `POSTGRES_PASSWORD`, and run:
+
+```bash
 docker compose up -d db
 ```
 
-Set `POSTGRES_PASSWORD` to a strong local password. Alternatively, create a fresh `gitmind_db` in your PostgreSQL server and ensure the role can create the `vector` extension. Use a new database name if your previous GitMind database already contains Flyway history or other application tables. The migrations target a fresh schema; do not blindly baseline or reset an existing database.
+The included Compose configuration uses PostgreSQL 16 with pgvector on port 5432. If that port is occupied, choose an unused host port and update the JDBC URL. Preserve existing databases; use a fresh database for an incompatible migration history.
 
-### 2. GitHub OAuth
+### 3. Create a GitHub OAuth application
 
-Create or update an OAuth app at https://github.com/settings/developers:
+Go to [GitHub Developer Settings](https://github.com/settings/developers) and register an OAuth App.
 
-- Homepage: `http://localhost:5173`
-- Callback: `http://localhost:8080/login/oauth2/code/github`
+| Field | Local development value |
+| --- | --- |
+| Application name | GitMind |
+| Homepage URL | `http://localhost:5173` |
+| Authorization callback URL | `http://localhost:8080/login/oauth2/code/github` |
 
-Rotate any client secret that was previously committed or exposed.
+Keep the generated client secret private.
 
-### 3. Backend
+### 4. Configure the backend
+
+From the repository root in Windows CMD:
 
 ```cmd
 cd backend
 copy src\main\resources\application.example.properties src\main\resources\application.properties
-notepad src\main\resources\application.properties
-mvn clean package
+```
+
+For macOS or Linux, use `cp src/main/resources/application.example.properties src/main/resources/application.properties`.
+
+Edit the new local file and retain the template's remaining settings:
+
+```properties
+spring.application.name=gitmind
+server.port=8080
+
+# Database: replace with your own JDBC URL and credentials
+spring.datasource.url=jdbc:postgresql://localhost:5432/gitmind_db
+spring.datasource.username=postgres
+spring.datasource.password=YOUR_DATABASE_PASSWORD
+
+# Schema migrations
+spring.flyway.enabled=true
+spring.flyway.locations=classpath:db/migration
+spring.flyway.validate-on-migrate=true
+spring.flyway.baseline-on-migrate=false
+spring.flyway.clean-disabled=true
+
+# GitHub OAuth
+spring.security.oauth2.client.registration.github.client-id=YOUR_CLIENT_ID
+spring.security.oauth2.client.registration.github.client-secret=YOUR_CLIENT_SECRET
+spring.security.oauth2.client.registration.github.scope=read:user
+spring.security.oauth2.client.registration.github.redirect-uri=http://localhost:8080/login/oauth2/code/github
+spring.security.oauth2.client.provider.github.user-name-attribute=id
+
+# Frontend and local session
+app.frontend-url=http://localhost:5173
+server.servlet.session.timeout=30m
+server.servlet.session.cookie.name=GITMIND_SESSION
+server.servlet.session.cookie.http-only=true
+server.servlet.session.cookie.secure=false
+server.servlet.session.cookie.same-site=lax
+
+# AI: enable only after configuring an available model and valid key
+app.ai.enabled=false
+app.ai.api-key=YOUR_GEMINI_API_KEY
+app.ai.chat-model=gemini-3.5-flash-lite
+app.ai.embedding-model=gemini-embedding-001
+
+# Bounded indexing and external writes
+app.index.max-files=40
+app.index.max-file-bytes=64000
+app.index.max-chunks=160
+app.github.writes-enabled=false
+```
+
+Use [Google AI Studio](https://aistudio.google.com/) to obtain a Gemini API key and verify available models and quota. Set `app.ai.enabled=true` when ready. Model availability depends on the provider and account; changing the embedding model requires reindexing.
+
+The current implementation uses direct Gemini REST calls, not Spring AI or JPA. Do not add obsolete `spring.ai.*` or `spring.jpa.*` settings.
+
+### 5. Run the backend
+
+From `backend/`:
+
+```bash
+mvn clean compile
 mvn spring-boot:run
 ```
 
-Fill in PostgreSQL credentials and GitHub client ID/secret in the ignored local file. The backend defaults to OAuth `read:user`; public repository reads do not require broad write scopes. AI is optional: set `app.ai.api-key` to your own key and `app.ai.enabled=true` to use the configured Gemini models. Model availability and quota depend on your Google account. Leave writes disabled unless you explicitly want to permit GitHub changes.
+Alternatively, import `backend/pom.xml` in IntelliJ IDEA and run `com.gitmind.BackendApplication` using JDK 21.
 
-### 4. Frontend (separate terminal)
+Check [the health endpoint](http://localhost:8080/api/v1/health):
 
-```cmd
+```json
+{
+  "status": "UP",
+  "service": "GitMind",
+  "apiVersion": "v1"
+}
+```
+
+The startup route checker verifies 26 required controller mappings. Flyway initializes the schema before the index recovery service runs.
+
+### 6. Run the frontend
+
+Open another terminal at the repository root:
+
+```bash
 cd frontend
 npm install
-npm run build
 npm run dev
 ```
 
-Open http://localhost:5173. The default API URL is `http://localhost:8080`; to change it, copy `.env.example` to `.env.local` and edit `VITE_API_URL`. Frontend environment values are public, so never put credentials there. `npm install` generates the lockfile; review and commit it for reproducible builds. No lockfile is included because dependency downloads were unavailable during archive creation.
+Open [http://localhost:5173](http://localhost:5173). Leave `VITE_API_URL` empty for the local Vite proxy. Restart Vite after changing its environment.
 
-## Local session and reload verification
+For a production build, run `npm run build`; output is written to `frontend/dist`.
 
-Use `http://localhost:5173` consistently (do not mix localhost and 127.0.0.1). Leave `VITE_API_URL` empty locally so Vite proxies API and OAuth initiation requests to port 8080. The registered GitHub callback stays `http://localhost:8080/login/oauth2/code/github`. Use HTTP-only cookies, SameSite=Lax and Secure=false only for local HTTP. After changing Vite config or environment, restart Vite. Clear old localhost site cookies once, then sign in. The backend logs "GitHub OAuth session established" on a successful callback; the Network panel should show 200 for /api/auth/me after login and refresh. A 401 before sign-in or after logout is expected; after login inspect whether the browser sends GITMIND_SESSION (never share its value). The backend stores sessions in memory: restarting the backend or reaching the session timeout requires login again. The frontend does not store OAuth tokens and does not treat network or server failures as sign-out.
+## Usage
 
-## Database startup troubleshooting
+1. Sign in with GitHub and verify the account and granted scopes in Settings.
+2. Open Repositories, find an authorized repository and connect it.
+3. Open Explorer to inspect source files, branches and commits.
+4. Enable AI, select the repository, review the consent notice and start indexing.
+5. After indexing completes, generate a summary, search for relevant code or ask a repository question.
+6. In Agent workspace, enter a goal or manually prepare an operation draft.
+7. Review every proposed value before submitting it to Approvals.
+8. Reject the proposal or explicitly approve an authorized write, then inspect Activity log and GitHub.
 
-If startup fails with PostgreSQL `relation "index_jobs" does not exist`, the connection may be healthy but the schema is not ready. `IndexService` explicitly depends on the Spring Boot Flyway initializer so recovery runs after migrations. Flyway must remain enabled; configure `spring.flyway.locations=classpath:db/migration`. A local application.properties overrides shared YAML defaults.
+### Enable approved GitHub writes
 
-The original V1/V2 migrations are preserved without checksum changes. Check that they are present in `backend/target/classes/db/migration` after a clean compile. In the configured PostgreSQL database, run `SELECT current_database(), current_schema();` and `SELECT to_regclass('index_jobs');`. A null table result means the table is not visible in the current search path. If Flyway history exists, inspect it for successful V1 and V2 migrations. For a legacy GitMind database with incompatible migration history, use a new empty database (for example gitmind_v2) with pgvector available and update only the database name in local configuration. Keep the old database intact. Do not disable validation, baseline an unknown schema, edit migration checksums, or run Flyway clean to bypass an error.
+GitHub writes are disabled by default. For testing on a public repository you control:
 
-## Diagnose a local login 404
+```properties
+app.github.writes-enabled=true
+spring.security.oauth2.client.registration.github.scope=read:user,public_repo
+```
 
-Start Maven from the checkout root: `mvn -f backend/pom.xml clean spring-boot:run`. The startup log must report `GitMind API routes verified: 26 required mappings registered`. Check `curl -i http://localhost:8080/api/v1/health`; the JSON must include `"service":"GitMind"` and `"apiVersion":"v1"`. Then check `curl -i http://localhost:8080/api/auth/login` (302 to the OAuth route) and `curl -i http://localhost:8080/oauth2/authorization/github` (302 to GitHub). Do not follow redirects during these probes. A 404 from the health probe indicates the wrong application, URL, context path or stale build. Stop the old IntelliJ process and check port 8080 before restarting. The frontend now starts OAuth directly; the legacy login endpoint remains supported. Configure `VITE_API_URL` if the backend is mounted at a nondefault context path.
+Restart the backend and sign in again. If GitHub does not grant the additional scope, revoke the application's previous authorization and reconnect. Confirm the actual granted scopes under Settings before approving any operation.
 
-## User workflow
+The `public_repo` scope applies broadly to public repositories; it is not restricted to one connected repository. Private repository access requires the broader `repo` scope. Use only permissions required for your workflow. A granular GitHub App integration is a future improvement.
 
-1. Sign in with GitHub. Open Settings and verify the live GitHub connection.
-2. Open Repositories, browse available repositories, and connect one. Filters apply to the current page. Connected repository IDs are internal UUIDs, distinct from GitHub IDs.
-3. Open Code explorer, select the repository, load source paths, view files, inspect branches and commits.
-4. Enable AI in backend configuration if required. Review the data sharing notice and explicitly consent before indexing or sending a query. Wait for indexing to complete; the worker shows progress.
-5. Use semantic search, generate a summary, or ask a question in AI assistant. Answers may be incomplete; inspect the source references. History is saved, but each question is retrieved independently (not a multi-turn conversational memory).
-6. Open Agent workspace to manually draft an issue, branch, or pull request, or generate a draft with Gemini. Review all fields and submit. Open Approvals to reject or, when explicitly enabled, execute the operation.
-7. Open Activity log for connection, indexing and operation audit records.
+## Database design
 
-## Optional GitHub writes and private repositories
+Flyway manages V1 and V2 migrations.
 
-The default configuration does not grant GitHub write permissions. To allow operations on public repositories you control, change the OAuth scope to `read:user,public_repo`, set `app.github.writes-enabled=true`, restart and sign out/in to authorize the new scope. GitHub's `public_repo` scope is broad for public repositories; it is not a selected-repository permission. For private repositories, the legacy OAuth `repo` scope is broader still and is not recommended as a default. If you explicitly choose it, use only a trusted account and repositories you are authorized to share. GitHub enforces the account's provider-side permissions; GitMind additionally requires a user-owned connection and explicit approval. A GitHub App with granular installation permissions is the recommended next step for multi-user production operation.
+| Table | Responsibility |
+| --- | --- |
+| users | GitHub-linked identities |
+| connected_repositories | Per-user repository connections and index metadata |
+| code_chunks | Source excerpts, line ranges and vector(768) embeddings |
+| index_jobs | Indexing status, progress and completion time |
+| conversations | Questions, answers and source citations |
+| approvals | Proposed operations, decisions and execution results |
+| audit_events | User-level activity and operation records |
 
-Approvals are never automatically retried. If a process or network failure occurs during a write, check GitHub before proposing a replacement. An `EXECUTING` record after a crash requires manual reconciliation. A pull request uses already existing branches; the application does not generate and push code changes.
+Repository records use internal UUIDs. A unique user/GitHub repository constraint prevents duplicate connections. A partial unique index prevents simultaneous active indexing jobs for the same repository.
 
-## API map
+## API reference
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/api/auth/login`, `/api/auth/me`, `/api/auth/csrf` | OAuth/session and CSRF |
-| POST | `/api/auth/logout` | Sign out |
-| GET | `/api/v1/health`, `/api/v1/settings` | Application health and capabilities |
+All protected endpoints require an authenticated session. State-changing requests require a valid CSRF token. Repository IDs in these paths are internal UUIDs.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/health` | Application health |
+| GET | `/api/auth/login` | Redirect to GitHub OAuth |
+| GET | `/api/auth/me` | Current user |
+| GET | `/api/auth/csrf` | CSRF token |
+| POST | `/api/auth/logout` | Logout |
 | GET | `/api/v1/github/profile` | Live GitHub profile |
-| GET | `/api/v1/github/repositories?page=1&size=20` | Discover repositories |
-| GET/POST | `/api/v1/repositories` | List/connect |
-| GET/DELETE | `/api/v1/repositories/{id}` | Inspect/disconnect |
-| GET | `/api/v1/repositories/{id}/tree`, `/file`, `/branches`, `/commits` | Repository inspection |
-| GET/POST | `/api/v1/repositories/{id}/index` | Index status/start |
-| POST | `/api/v1/repositories/{id}/search`, `/summary`, `/chat` | AI retrieval and generation |
-| GET | `/api/v1/repositories/{id}/chat` | Question history |
-| POST | `/api/v1/agent/plan` | Draft operation |
-| GET/POST | `/api/v1/approvals` | List/create proposals |
-| POST | `/api/v1/approvals/{id}` | Approve/reject |
+| GET | `/api/v1/github/repositories` | Paginated discovery |
+| GET / POST | `/api/v1/repositories` | List or connect repositories |
+| GET / DELETE | `/api/v1/repositories/{id}` | Inspect or disconnect |
+| GET | `/api/v1/repositories/{id}/tree` | File tree |
+| GET | `/api/v1/repositories/{id}/file` | Source file |
+| GET | `/api/v1/repositories/{id}/branches` | Branches |
+| GET | `/api/v1/repositories/{id}/commits` | Commits |
+| GET / POST | `/api/v1/repositories/{id}/index` | Index status or start |
+| POST | `/api/v1/repositories/{id}/summary` | Generate summary |
+| POST | `/api/v1/repositories/{id}/search` | Semantic search |
+| GET / POST | `/api/v1/repositories/{id}/chat` | History or question |
+| POST | `/api/v1/agent/plan` | Generate operation draft |
+| GET / POST | `/api/v1/approvals` | List or submit proposals |
+| POST | `/api/v1/approvals/{id}` | Approve or reject |
 | GET | `/api/v1/audit` | Activity log |
+| GET | `/api/v1/settings` | Configured capabilities and granted scopes |
 
-## Architecture
+## End-to-end verification
 
+Use a small public test repository you own, containing a README and a Java class with known behavior. Never use production repositories for initial write tests.
+
+| Test | Expected outcome |
+| --- | --- |
+| Sign in and refresh the page | Session remains valid; /api/auth/me returns 200 |
+| Discover and connect repository | Connection persists after refresh |
+| Browse source, branches and commits | Results match GitHub |
+| Index repository with consent | Job reaches COMPLETED; source chunks are persisted |
+| Search for a known method | Relevant file and line range returned |
+| Ask a question or generate summary | Response reflects source evidence |
+| Reopen AI assistant | Saved questions are available |
+| Generate issue draft and reject | REJECTED; no GitHub issue created |
+| Approve a supported operation with write scope | Actual GitHub change and recorded result |
+| Request unsupported operation | No external action |
+| Repeat a resolved approval | Conflict or rejection, no duplicate execution |
+| Logout and access protected endpoint | 401 Unauthorized |
+
+Optional read-only database checks:
+
+```sql
+SELECT version, description, success
+FROM flyway_schema_history ORDER BY installed_rank;
+
+SELECT status, files_processed, chunks_processed
+FROM index_jobs;
+
+SELECT path, vector_dims(embedding) AS dimensions
+FROM code_chunks;
+
+SELECT operation, status FROM approvals;
 ```
-React pages / reusable components / hooks
-         | session cookie + CSRF
-Spring Boot controllers
-         | authenticated IdentityService
-RepositoryService / IndexService / IntelligenceService / ApprovalService
-         | JDBC + Flyway       | GitHub REST       | Gemini REST
-PostgreSQL + pgvector        GitHub              Google AI
-```
 
-Backend packages: `auth` owns identity and sessions; `config` owns security and HTTP configuration; `github` owns the provider client and discovery; `repository` owns persisted connections and repository access; `ai` owns code selection, embeddings, indexing and retrieval; `agent` owns planning and approvals; `workspace` owns settings and audit endpoints; `common` owns sanitized errors. Frontend API contracts are centralized in `src/api`, reusable components in `src/components`, stateful pages in `src/pages`, and request lifecycle handling in `src/hooks`.
+The verification table describes expected behavior, not a published automated test report. Run these checks in the configured environment before relying on the application.
 
-## Deployment notes
+## Security and privacy
 
-For deployment, use HTTPS and a same-site frontend/API arrangement (for example a shared domain with reverse proxy). Set the frontend origin and OAuth callback to their actual public URLs and set secure cookies to true. Separate unrelated hosting domains may block third-party cookies, even with CORS enabled; a same-site proxy or custom domains are preferable. Configure secrets through the hosting platform's environment settings rather than committing application.properties. Spring Boot supports environment-variable overrides (e.g. `SPRING_DATASOURCE_URL`, `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GITHUB_CLIENT_SECRET`, `APP_AI_API_KEY`). Set `APP_FRONTEND_URL`, the GitHub registration fields, database credentials and session cookie options explicitly. Use a managed PostgreSQL instance that supports pgvector and a role with appropriate migration permissions. For first deployment, run one backend instance only. The worker and HTTP sessions are local to that instance.
+- OAuth tokens are kept server-side; browser authentication uses an HttpOnly session cookie.
+- CSRF protection, CORS allowlisting, PKCE and session fixation protection are configured.
+- Connected repository ownership and provider access are checked before protected operations.
+- Scope validation uses normalized granted token scopes, not assumed permissions.
+- External writes require enabled configuration, appropriate GitHub permissions and explicit approval.
+- AI processing requires consent. Indexed source and queries are sent to Gemini; heuristic secret screening is not a guarantee against disclosure.
+- Keep `application.properties`, local environment files, credentials and tokens out of version control. Rotate any previously exposed secret.
+- For deployment, use HTTPS, secure cookies, managed secrets, backups, monitoring and a dedicated security review.
 
-Build the frontend with `npm run build` and publish `frontend/dist`. Set `VITE_API_URL` at build time. Build the backend with the included Dockerfile (backend as build context), or `mvn clean package` then `java -jar target/backend-1.0.0.jar`.
+## Troubleshooting
 
-## Verification and limitations
+| Symptom | What to check |
+| --- | --- |
+| 404 on login or health | Confirm backend port, application class and clean build; inspect startup route verification |
+| 401 after refresh | Use localhost consistently, leave local Vite API URL empty, clear stale cookies once and sign in again |
+| JDBC driver rejects URL | Use jdbc:postgresql:// with username and password in separate properties |
+| vector extension unavailable | Install pgvector or use a compatible managed database such as Neon |
+| Flyway checksum mismatch or missing index_jobs | Check compiled migration files and schema history; use a new database for incompatible legacy history |
+| Gemini 400 / 403 / 404 | Check API key restrictions, enabled model and model access |
+| Gemini 429 | Review provider quota and rate limits |
+| Approval 403 | Check writes-enabled, actual granted scope and repository permissions |
 
-This is an unverified source delivery, not a certified production release. Java files were syntax-parsed with JDK 21 and JavaScript/JSX files with the TypeScript parser; relative frontend imports were checked. Maven and npm dependency resolution, full compilation, browser testing, OAuth, database migrations and live Gemini/GitHub operations could not be executed in the archive environment. The first real build may reveal dependency or runtime errors. Dependency versions are pinned at the top level, but a resolved npm lockfile is not included.
+Do not bypass migration validation or reset an existing database to resolve a startup error. If a GitHub write fails or remains EXECUTING after interruption, inspect GitHub before proposing a replacement.
 
-The architecture intentionally uses Spring Boot 3.5.x, JDBC and direct Gemini REST calls rather than the previous remote Spring Boot 4.x/Spring AI/JPA combination. The agent uses LangGraph4j Core 1.8.20 for draft planning, validation and conditional review routing. The graph ends at the review boundary; the separate PostgreSQL-backed approval service handles human decisions and authorized execution. Durable LangGraph checkpoint/resume is not implemented. GitHub App installation authentication, streaming chat, advanced syntax highlighting, full repository-scale indexing, distributed workers, durable credential refresh, persistent cross-replica sessions, automated CI/security tests, and production deployment are not implemented or verified. Indexing is deliberately capped; search covers only the indexed subset. No code execution or arbitrary agent tools are allowed. Repository access is rechecked before source and AI operations; secret screening is heuristic and cannot guarantee removal of confidential information. Do not send sensitive or unauthorized source to Gemini. Use provider-approved retention settings, operational monitoring, backups, request throttling, dependency scanning and a dedicated security review before public deployment.
+## Deployment and future development
 
-The repository was inspected via GitHub file access, but direct cloning was unavailable. This archive is a clean rebuild preserving the existing project concepts and user schema, not a byte-for-byte copy of your latest local code. The rebuilt source was committed to the existing GitHub repository. Local IDE metadata and populated credentials are excluded from the tracked source tree.
+The frontend can be hosted as a static Vite build and the backend as a Spring Boot JAR or container. Use a same-site frontend/API arrangement for cookie-based authentication, set the actual OAuth callback and frontend URL, and supply secrets through environment variables. Keep one backend instance initially because HTTP sessions and indexing workers are process-local.
 
-## Agent graph
+Current limitations and planned improvements:
 
-`AgentWorkflow` compiles a LangGraph4j StateGraph once at startup: START → plan (Gemini) → validate (allowlisted fields) → review or unsupported → END. The graph holds only repository metadata, goal and draft, never access tokens. `AgentService` checks consent and repository access first. The UI shows completed graph stages and allows edits before explicitly submitting a database-backed proposal. `ApprovalService` rechecks ownership, scopes and provider permissions before any GitHub write. The graph itself cannot write to GitHub.
+- Granular GitHub App authorization and durable session storage.
+- Distributed indexing workers, scalable indexing and incremental updates.
+- Durable agent checkpoint/resume and richer developer automation.
+- Streaming responses, multi-turn conversational memory and improved source visualization.
+- Automated integration testing, CI/CD and production security hardening.
 
-## Gemini troubleshooting
+The current agent graph ends at the review boundary; it does not implement durable graph resumption, arbitrary code editing, commit creation or PR merging. A production deployment and full live integration test suite have not been independently verified.
 
-Use a supported generation model such as `gemini-3.5-flash-lite` and retain `gemini-embedding-001` for existing indexes. Set `app.ai.api-key` locally and enable AI. Existing application.properties values override defaults; update the chat model explicitly. Use Google AI Studio's model list and a minimal generation request to verify access. Provider HTTP errors are now differentiated; logs omit API keys and raw provider bodies. Do not change the embedding model without reindexing.
+## Developer
+
+**Kartik Yadav Gurve**  
+Developer of GitMind — a full-stack repository intelligence and developer automation project.
+
+GitHub: [@gurvekartik6](https://github.com/gurvekartik6)
+
+---
+
+GitMind — Understand repositories. Ask with context. Automate with approval.
