@@ -169,3 +169,7 @@ The repository was inspected via GitHub file access, but direct cloning was unav
 ## Agent graph
 
 `AgentWorkflow` compiles a LangGraph4j StateGraph once at startup: START → plan (Gemini) → validate (allowlisted fields) → review or unsupported → END. The graph holds only repository metadata, goal and draft, never access tokens. `AgentService` checks consent and repository access first. The UI shows completed graph stages and allows edits before explicitly submitting a database-backed proposal. `ApprovalService` rechecks ownership, scopes and provider permissions before any GitHub write. The graph itself cannot write to GitHub.
+
+## Gemini troubleshooting
+
+Use a supported generation model such as `gemini-3.5-flash-lite` and retain `gemini-embedding-001` for existing indexes. Set `app.ai.api-key` locally and enable AI. Existing application.properties values override defaults; update the chat model explicitly. Use Google AI Studio's model list and a minimal generation request to verify access. Provider HTTP errors are now differentiated; logs omit API keys and raw provider bodies. Do not change the embedding model without reindexing.
