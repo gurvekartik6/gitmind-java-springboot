@@ -2,6 +2,26 @@
 
 GitMind connects a GitHub OAuth account to a React workspace backed by Java 21, Spring Boot, PostgreSQL and pgvector. It reads repository metadata and source, builds a bounded semantic index with Gemini, answers repository questions with source references, and supports a constrained GitHub operation planning and approval workflow.
 
+## Repository layout
+
+```text
+GitMind/
+├── backend/
+│   ├── pom.xml
+│   └── src/
+│       └── main/
+│           ├── java/com/GitMind/backend/
+│           └── resources/
+├── frontend/
+├── .gitignore
+├── compose.yaml
+└── README.md
+```
+
+The checkout directory is the project root. There is only one Maven module, at `backend/pom.xml`. The directory `backend/src/main/java/com/GitMind/backend/` is the Java package path, not a nested Maven project. The frontend is independently built from `frontend/package.json`. Docker build files and safe environment examples are retained beside their corresponding modules.
+
+In IntelliJ IDEA, open the checkout root and import only `backend/pom.xml` as a Maven project. Remove stale module registrations from Project Structure if upgrading an older local checkout. Do not generate a new Maven project under `backend/` or move Java files out of their package hierarchy.
+
 ## What is included
 
 - GitHub OAuth login with PKCE, session fixation protection, HttpOnly cookies, CSRF, CORS and sanitized problem responses.
@@ -130,7 +150,7 @@ This is an unverified source delivery, not a certified production release. Java 
 
 The architecture intentionally uses Spring Boot 3.5.x, JDBC and direct Gemini REST calls rather than the previous remote Spring Boot 4.x/Spring AI/JPA combination. The agent uses LangGraph4j Core 1.8.20 for draft planning, validation and conditional review routing. The graph ends at the review boundary; the separate PostgreSQL-backed approval service handles human decisions and authorized execution. Durable LangGraph checkpoint/resume is not implemented. GitHub App installation authentication, streaming chat, advanced syntax highlighting, full repository-scale indexing, distributed workers, durable credential refresh, persistent cross-replica sessions, automated CI/security tests, and production deployment are not implemented or verified. Indexing is deliberately capped; search covers only the indexed subset. No code execution or arbitrary agent tools are allowed. Repository access is rechecked before source and AI operations; secret screening is heuristic and cannot guarantee removal of confidential information. Do not send sensitive or unauthorized source to Gemini. Use provider-approved retention settings, operational monitoring, backups, request throttling, dependency scanning and a dedicated security review before public deployment.
 
-The repository was inspected via GitHub file access, but direct cloning was unavailable. This archive is a clean rebuild preserving the existing project concepts and user schema, not a byte-for-byte copy of your latest local code. No GitHub push was performed.
+The repository was inspected via GitHub file access, but direct cloning was unavailable. This archive is a clean rebuild preserving the existing project concepts and user schema, not a byte-for-byte copy of your latest local code. The rebuilt source was committed to the existing GitHub repository. Local IDE metadata and populated credentials are excluded from the tracked source tree.
 
 ## Agent graph
 

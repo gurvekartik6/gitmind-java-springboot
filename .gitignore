@@ -13,3 +13,9 @@
 .vscode/
 *.log
 .gitignore.backup
+
+# Local IDE module metadata and backup files
+*.iml
+*.ipr
+*.iws
+.gitIgnore.backup
