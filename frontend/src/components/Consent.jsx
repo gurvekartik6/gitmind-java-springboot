@@ -1,0 +1,1 @@
+export default function Consent({value,onChange}){return <label className="consent"><input type="checkbox" checked={value} onChange={e=>onChange(e.target.checked)}/><span>I authorize sending eligible repository code and my query to the configured Google Gemini service. Only proceed with code you are permitted to share; secret screening is not exhaustive.</span></label>}

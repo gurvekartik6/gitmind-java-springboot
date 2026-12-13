@@ -1,0 +1,1 @@
+export default function SourceViewer({file}){return <section className="panel source"><h3>{file?.path||'Source preview'}</h3>{file?<div className="code">{file.content.split(/\r?\n/).map((line,i)=><div className="code-line" key={i}><span className="line-number">{i+1}</span><code>{line||' '}</code></div>)}</div>:<p>Select a file to view its contents.</p>}</section>}

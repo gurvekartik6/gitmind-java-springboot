@@ -1,15 +1,15 @@
-# Local Spring configuration (never commit credentials)
 **/application.properties
 **/application-local.properties
-**/application-local.yml
-**/application-local.yaml
-*.pem
-*.key
+**/application-local.y*ml
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+**/target/
 **/node_modules/
 **/dist/
-**/target/
 .idea/
 .vscode/
+*.log
+.gitignore.backup

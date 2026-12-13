@@ -1,6 +1,7 @@
-export default function Status({loading,error,empty,children,retry}) {
- if(loading)return <div className="state" role="status"><span className="spinner"/> Loading…</div>;
- if(error)return <div className="state" role="alert"><strong>{[404,405,501].includes(error.status)?'Backend feature not available yet':'Unable to load data'}</strong><p>{error.message}</p>{retry&&<button onClick={retry}>Try again</button>}</div>;
- if(empty)return <div className="state"><strong>No items yet</strong><p>Connected data will appear here.</p></div>;
+import {loginUrl} from '../api/client';
+export default function Status({loading,error,retry,empty,children}){
+ if(loading)return <div className="state" role="status"><span className="spinner"/> Loading data…</div>;
+ if(error)return <div className="state error" role="alert"><strong>Unable to complete request</strong><p>{error.message}</p>{retry&&<button onClick={retry}>Retry</button>}{error.status===401&&<a className="button" href={loginUrl}>Reconnect GitHub</a>}</div>;
+ if(empty)return <div className="state">No items to display yet.</div>;
  return children;
 }

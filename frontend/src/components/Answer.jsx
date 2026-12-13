@@ -1,0 +1,1 @@
+export default function Answer({answer}){return <article className="panel answer"><h3>AI response</h3><div className="prose">{answer.answer}</div>{answer.citations?.length>0&&<><h3>Retrieved sources</h3>{answer.citations.map((h,i)=><details key={i}><summary>[{i+1}] {h.path}:{h.startLine}–{h.endLine}</summary>{h.content&&<pre>{h.content}</pre>}</details>)}</>}</article>}
